@@ -1,0 +1,1391 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ARACHNID INVADERS</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    font-family: 'Share Tech Mono', monospace;
+    overflow: hidden;
+    background: radial-gradient(ellipse at center, #0a0a1a 0%, #000 100%);
+  }
+
+  /* Starfield */
+  #stars {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .star {
+    position: absolute;
+    background: white;
+    border-radius: 50%;
+    animation: twinkle linear infinite;
+  }
+
+  @keyframes twinkle {
+    0%, 100% { opacity: 0.2; }
+    50% { opacity: 1; }
+  }
+
+  #game-container {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+
+  #header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 600px;
+    padding: 8px 16px;
+    background: rgba(0,255,200,0.05);
+    border: 1px solid rgba(0,255,200,0.2);
+    border-radius: 4px;
+  }
+
+  .title-logo {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 16px;
+    font-weight: 900;
+    letter-spacing: 2px;
+    color: #00ffc8;
+    text-shadow: 0 0 20px #00ffc8, 0 0 40px #00ffc8;
+  }
+
+  .score-section {
+    text-align: right;
+  }
+
+  .score-label {
+    font-size: 10px;
+    color: rgba(0,255,200,0.5);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .score-value {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 20px;
+    color: #00ffc8;
+    text-shadow: 0 0 10px #00ffc8;
+  }
+
+  .lives-section {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .life-icon {
+    color: #ff4466;
+    font-size: 18px;
+    filter: drop-shadow(0 0 6px #ff4466);
+    transition: transform 0.3s;
+  }
+
+  canvas {
+    display: block;
+    border: 1px solid rgba(0,255,200,0.3);
+    border-radius: 4px;
+    box-shadow: 0 0 40px rgba(0,255,200,0.1), inset 0 0 40px rgba(0,0,20,0.8);
+    cursor: none;
+  }
+
+  #footer {
+    display: flex;
+    gap: 24px;
+    font-size: 11px;
+    color: rgba(0,255,200,0.4);
+    letter-spacing: 1px;
+  }
+
+  .key-hint {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .key {
+    background: rgba(0,255,200,0.1);
+    border: 1px solid rgba(0,255,200,0.3);
+    border-radius: 3px;
+    padding: 2px 6px;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 10px;
+    color: #00ffc8;
+  }
+
+  /* Overlay screens */
+  #overlay {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0,0,10,0.9);
+    border-radius: 4px;
+    z-index: 10;
+    gap: 16px;
+  }
+
+  #overlay h2 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 36px;
+    font-weight: 900;
+    color: #00ffc8;
+    text-shadow: 0 0 30px #00ffc8, 0 0 60px #00ffc8;
+    letter-spacing: 6px;
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  #overlay.game-over h2 {
+    color: #ff4466;
+    text-shadow: 0 0 30px #ff4466, 0 0 60px #ff4466;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.7; transform: scale(1.03); }
+  }
+
+  #overlay p {
+    color: rgba(0,255,200,0.6);
+    font-size: 13px;
+    letter-spacing: 2px;
+    text-align: center;
+    line-height: 1.8;
+  }
+
+  #start-btn {
+    margin-top: 8px;
+    background: transparent;
+    border: 2px solid #00ffc8;
+    color: #00ffc8;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 14px;
+    letter-spacing: 3px;
+    padding: 12px 32px;
+    cursor: pointer;
+    text-transform: uppercase;
+    border-radius: 3px;
+    transition: all 0.2s;
+    box-shadow: 0 0 20px rgba(0,255,200,0.3);
+  }
+
+  #start-btn:hover {
+    background: rgba(0,255,200,0.15);
+    box-shadow: 0 0 40px rgba(0,255,200,0.6);
+    transform: scale(1.05);
+  }
+
+  #level-banner {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-family: 'Orbitron', sans-serif;
+    font-size: 32px;
+    font-weight: 900;
+    color: #ffcc00;
+    text-shadow: 0 0 30px #ffcc00;
+    letter-spacing: 4px;
+    z-index: 20;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+  }
+
+  /* Mobile controls */
+  #mobile-controls {
+    display: none;
+    gap: 16px;
+    margin-top: 8px;
+  }
+
+  .ctrl-btn {
+    width: 60px;
+    height: 60px;
+    background: rgba(0,255,200,0.1);
+    border: 2px solid rgba(0,255,200,0.4);
+    border-radius: 8px;
+    color: #00ffc8;
+    font-size: 24px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+
+  .ctrl-btn:active { background: rgba(0,255,200,0.3); }
+
+  .fire-btn {
+    width: 80px;
+    height: 60px;
+    background: rgba(255,68,102,0.1);
+    border-color: rgba(255,68,102,0.5);
+    color: #ff4466;
+    font-size: 14px;
+    font-family: 'Orbitron', sans-serif;
+    letter-spacing: 1px;
+  }
+
+  @media (max-width: 650px) {
+    canvas { width: 360px; height: 480px; }
+    #header { width: 360px; }
+    #footer { display: none; }
+    #mobile-controls { display: flex; }
+  }
+</style>
+</head>
+<body>
+
+<div id="stars"></div>
+
+<div id="game-container">
+  <div id="header">
+    <div class="title-logo">ARACHNID INVADERS</div>
+    <div class="lives-section" id="lives-display">
+      <span class="life-icon">♦</span>
+      <span class="life-icon">♦</span>
+      <span class="life-icon">♦</span>
+    </div>
+    <div class="score-section">
+      <div class="score-label">RECORD</div>
+      <div class="score-value" id="hiscore-display">000000</div>
+    </div>
+    <div class="score-section">
+      <div class="score-label">SCORE</div>
+      <div class="score-value" id="score-display">000000</div>
+    </div>
+  </div>
+
+  <div style="position:relative;">
+    <canvas id="gameCanvas" width="600" height="520"></canvas>
+    <div id="overlay">
+      <h2>ARACHNID INVADERS</h2>
+      <p>DIFENDI LA GALASSIA<br>DAGLI INVASORI ALIENI</p>
+      <button id="start-btn">▶ INIZIA</button>
+      <p style="font-size:11px; opacity:0.5;">← → MUOVI &nbsp;|&nbsp; SPAZIO SPARA</p>
+    </div>
+    <div id="level-banner">LIVELLO 1</div>
+  </div>
+
+  <div id="footer">
+    <div class="key-hint"><span class="key">←</span><span class="key">→</span> MUOVI</div>
+    <div class="key-hint"><span class="key">SPAZIO</span> SPARA</div>
+    <div class="key-hint"><span class="key">M</span> MUSICA <span id="music-state" style="color:#00ffc8">ON</span></div>
+    <div class="key-hint"><span class="key">S</span> SUONI <span id="sfx-state" style="color:#00ffc8">ON</span></div>
+  </div>
+
+  <div id="mobile-controls">
+    <button class="ctrl-btn" id="btn-left">◀</button>
+    <button class="ctrl-btn fire-btn" id="btn-fire">FUOCO</button>
+    <button class="ctrl-btn" id="btn-right">▶</button>
+  </div>
+</div>
+
+<script>
+// ========== STARS BACKGROUND ==========
+const starsContainer = document.getElementById('stars');
+for(let i = 0; i < 120; i++) {
+  const s = document.createElement('div');
+  s.className = 'star';
+  const size = Math.random() * 2.5 + 0.5;
+  s.style.cssText = `
+    width:${size}px; height:${size}px;
+    left:${Math.random()*100}%;
+    top:${Math.random()*100}%;
+    animation-duration:${Math.random()*4+2}s;
+    animation-delay:${Math.random()*4}s;
+  `;
+  starsContainer.appendChild(s);
+}
+
+// ========== AUDIO ENGINE ==========
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let audioCtx = null;
+let musicOn = true;
+let sfxOn = true;
+let masterGain, musicGain, sfxGain;
+let bgInterval = null;
+let beatStep = 0;
+let currentMelody = null;
+
+function initAudio() {
+  if(audioCtx) return;
+  audioCtx = new AudioCtx();
+  masterGain = audioCtx.createGain(); masterGain.gain.value = 1.0; masterGain.connect(audioCtx.destination);
+  musicGain = audioCtx.createGain(); musicGain.gain.value = 0.02; musicGain.connect(masterGain);
+  sfxGain   = audioCtx.createGain(); sfxGain.gain.value   = 0.55; sfxGain.connect(masterGain);
+}
+
+// Note frequencies
+const N = {
+  C2:65,D2:73,E2:82,F2:87,G2:98,A2:110,B2:123,
+  C3:131,D3:147,E3:165,F3:175,G3:196,A3:220,B3:247,
+  Bb3:233,Eb3:156,Ab3:208,
+  C4:262,D4:294,E4:330,F4:349,G4:392,A4:440,B4:494,
+  Bb4:466,Eb4:311,Ab4:415,Fs4:370,
+  C5:523,D5:587,E5:659,F5:698,G5:784,A5:880,B5:988,
+  Bb5:932,Eb5:622,Fs5:740,
+  C6:1047,D6:1175,E6:1319,G6:1568,
+  _:0 // rest
+};
+
+// 20 melodies - each is [melody_notes, bass_notes, tempo_ms, wave, bass_wave, name]
+// Each note = [freq, duration_in_beats]
+const MELODIES = [
+  // L1 - Classic march
+  { tempo:160, wave:'square', bwave:'square', name:'March of the Invaders',
+    mel:[[N.E4,1],[N.E4,1],[N._,1],[N.E4,1],[N._,1],[N.C4,1],[N.E4,2],[N.G4,2],[N._,2],[N.G3,2],[N._,2]],
+    bas:[[N.C3,2],[N.G2,2],[N.C3,2],[N.G2,2],[N.C3,2],[N.E3,2],[N.G3,2],[N.C3,2]] },
+
+  // L2 - Spy theme
+  { tempo:140, wave:'sawtooth', bwave:'square', name:'Dark Pursuit',
+    mel:[[N.A4,2],[N._,1],[N.A4,1],[N.A4,2],[N.G4,2],[N.Fs4,1],[N.G4,1],[N.A4,2],[N._,2]],
+    bas:[[N.A2,2],[N.A2,2],[N.E3,2],[N.A2,2],[N.D3,2],[N.A2,2]] },
+
+  // L3 - Aggressive minor
+  { tempo:150, wave:'square', bwave:'sawtooth', name:'Spider Swarm',
+    mel:[[N.E5,1],[N.D5,1],[N.C5,1],[N.B4,1],[N.A4,2],[N.G4,1],[N.A4,1],[N.E4,2],[N._,2]],
+    bas:[[N.A2,2],[N.E3,2],[N.A2,2],[N.G2,2],[N.A2,2],[N.E3,2]] },
+
+  // L4 - Tense chromatic
+  { tempo:145, wave:'square', bwave:'square', name:'Creeping Dread',
+    mel:[[N.G4,1],[N.Ab3,1],[N.G4,1],[N.Ab3,1],[N.G4,2],[N.E4,1],[N.F4,1],[N.G4,4]],
+    bas:[[N.G2,2],[N.Ab3,2],[N.G2,2],[N.D3,2],[N.G2,2],[N.Ab3,2]] },
+
+  // L5 - Funky 8bit
+  { tempo:130, wave:'square', bwave:'triangle', name:'Alien Groove',
+    mel:[[N.C5,1],[N.E5,1],[N.G5,1],[N.E5,1],[N.C5,2],[N.A4,1],[N.C5,1],[N.E5,4],[N._,2]],
+    bas:[[N.C3,2],[N.C3,1],[N.G2,1],[N.C3,2],[N.F2,2],[N.G2,2],[N.C3,2]] },
+
+  // L6 - Horror arpeggio
+  { tempo:155, wave:'sawtooth', bwave:'sawtooth', name:'Nightmare Descent',
+    mel:[[N.A4,1],[N.C5,1],[N.E5,1],[N.A5,1],[N.G5,1],[N.E5,1],[N.C5,1],[N.A4,2],[N._,1]],
+    bas:[[N.A2,4],[N.E3,2],[N.A2,2],[N.G2,4],[N.D3,2]] },
+
+  // L7 - Fast march
+  { tempo:120, wave:'square', bwave:'square', name:'Steel Legion',
+    mel:[[N.G5,1],[N.G5,1],[N.G5,1],[N.Eb5,1.5],[N.Bb5,0.5],[N.G5,1],[N.Eb5,1.5],[N.Bb5,0.5],[N.G5,4]],
+    bas:[[N.C3,2],[N.G2,2],[N.C3,2],[N.G2,2],[N.Eb3,2],[N.Bb2,2]] },
+
+  // L8 - Dungeon crawl
+  { tempo:170, wave:'square', bwave:'triangle', name:'Dungeon of Stars',
+    mel:[[N.D5,2],[N.C5,1],[N.D5,1],[N.E5,2],[N.F5,1],[N.E5,1],[N.D5,4],[N._,2]],
+    bas:[[N.D3,2],[N.A2,2],[N.D3,2],[N.G2,2],[N.D3,2],[N.A2,2],[N.D3,2]] },
+
+  // L9 - Demonic waltz
+  { tempo:135, wave:'sawtooth', bwave:'square', name:'Demon Waltz',
+    mel:[[N.A4,3],[N.E5,3],[N.D5,3],[N.C5,3],[N.B4,3],[N.A4,3]],
+    bas:[[N.A2,3],[N.E3,3],[N.A2,3],[N.E3,3]] },
+
+  // L10 - Boss energy
+  { tempo:115, wave:'square', bwave:'sawtooth', name:'BOSS INCOMING',
+    mel:[[N.E5,1],[N.E5,1],[N._,1],[N.E5,1],[N._,1],[N.E5,1],[N.G5,1],[N.E5,2],[N.D5,1],[N.C5,2],[N._,2]],
+    bas:[[N.E2,2],[N.E2,2],[N.E3,2],[N.E2,2],[N.D2,2],[N.C2,2]] },
+
+  // L11 - Eerie pulse
+  { tempo:160, wave:'triangle', bwave:'sawtooth', name:'Void Whispers',
+    mel:[[N.G5,1],[N.F5,1],[N.Eb5,1],[N.D5,1],[N.C5,2],[N.D5,1],[N.Eb5,1],[N.F5,4]],
+    bas:[[N.C3,4],[N.G2,4],[N.Ab3,4],[N.G2,4]] },
+
+  // L12 - Fast arpeggio
+  { tempo:110, wave:'square', bwave:'square', name:'Quantum Storm',
+    mel:[[N.C5,0.5],[N.E5,0.5],[N.G5,0.5],[N.C6,0.5],[N.G5,0.5],[N.E5,0.5],[N.C5,1],[N.B4,0.5],[N.G4,0.5],[N.E4,0.5],[N.C4,0.5],[N.E4,0.5],[N.G4,1]],
+    bas:[[N.C3,2],[N.G2,2],[N.F2,2],[N.G2,2]] },
+
+  // L13 - Sinister shuffle
+  { tempo:145, wave:'sawtooth', bwave:'square', name:'Arachnid Ritual',
+    mel:[[N.A4,1],[N.G4,1],[N.A4,1],[N._,1],[N.E5,2],[N.D5,1],[N.E5,1],[N.A4,4]],
+    bas:[[N.A2,2],[N.E3,2],[N.D3,2],[N.E3,2],[N.A2,4]] },
+
+  // L14 - Driving pulse
+  { tempo:125, wave:'square', bwave:'triangle', name:'Death March',
+    mel:[[N.E5,2],[N.G5,1],[N.A5,1],[N.G5,2],[N.E5,2],[N.D5,4],[N._,2]],
+    bas:[[N.E3,2],[N.E3,2],[N.A2,2],[N.E3,2],[N.D3,2],[N.E3,2]] },
+
+  // L15 - Chromatic tension
+  { tempo:140, wave:'sawtooth', bwave:'sawtooth', name:'Midnight Terror',
+    mel:[[N.G5,1],[N.Fs5,1],[N.G5,1],[N.Fs5,1],[N.G5,2],[N.E5,1],[N.Eb5,1],[N.D5,4]],
+    bas:[[N.G2,4],[N.D3,4],[N.G2,4],[N.Fs4,4]] },
+
+  // L16 - Relentless
+  { tempo:108, wave:'square', bwave:'sawtooth', name:'Relentless Force',
+    mel:[[N.D6,1],[N.C6,1],[N.B5,1],[N.A5,1],[N.G5,2],[N.A5,1],[N.B5,1],[N.G5,4]],
+    bas:[[N.G2,2],[N.D3,2],[N.G2,2],[N.A2,2],[N.D3,4]] },
+
+  // L17 - Cosmic dread
+  { tempo:150, wave:'triangle', bwave:'sawtooth', name:'Cosmic Dread',
+    mel:[[N.E5,3],[N.D5,1],[N.C5,2],[N.B4,1],[N.A4,1],[N.G4,2],[N.A4,4],[N._,2]],
+    bas:[[N.A2,4],[N.E3,4],[N.D3,4],[N.E3,4]] },
+
+  // L18 - Infernal gallop
+  { tempo:100, wave:'sawtooth', bwave:'square', name:'Infernal Gallop',
+    mel:[[N.A5,0.5],[N.G5,0.5],[N.A5,1],[N.E5,0.5],[N.G5,0.5],[N.A5,1],[N.C6,2],[N.B5,1],[N.A5,1],[N.G5,2]],
+    bas:[[N.A2,2],[N.E3,1],[N.A2,1],[N.D3,2],[N.E3,2],[N.A2,2]] },
+
+  // L19 - Final warning
+  { tempo:95, wave:'square', bwave:'sawtooth', name:'Final Warning',
+    mel:[[N.E6,1],[N.E6,1],[N._,1],[N.E6,1],[N.D6,2],[N.C6,1],[N.B5,1],[N.A5,4],[N._,2]],
+    bas:[[N.A2,2],[N.E2,2],[N.A2,2],[N.G2,2],[N.D2,2],[N.E2,2],[N.A2,2]] },
+
+  // L20 - Final boss epic
+  { tempo:90, wave:'sawtooth', bwave:'sawtooth', name:'IMPERATORI OSCURI',
+    mel:[[N.A5,2],[N.G5,1],[N.A5,1],[N.E5,2],[N.F5,1],[N.E5,1],[N.D5,2],[N.E5,1],[N.D5,1],[N.C5,4]],
+    bas:[[N.A2,2],[N.E2,2],[N.A2,2],[N.D2,2],[N.A2,2],[N.E2,2],[N.A2,4]] },
+];
+
+function playNote(freq, duration, wave, gainNode, delay=0) {
+  if(!audioCtx || !freq) return;
+  const osc = audioCtx.createOscillator();
+  const g   = audioCtx.createGain();
+  osc.type = wave;
+  osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+  g.gain.setValueAtTime(0.001, audioCtx.currentTime + delay);
+  g.gain.linearRampToValueAtTime(1, audioCtx.currentTime + delay + 0.01);
+  g.gain.setValueAtTime(1, audioCtx.currentTime + delay + duration * 0.7);
+  g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration * 0.95);
+  osc.connect(g); g.connect(gainNode);
+  osc.start(audioCtx.currentTime + delay);
+  osc.stop(audioCtx.currentTime + delay + duration);
+}
+
+function playTone(freq, type='square', duration=0.1, vol=0.15, delay=0) {
+  if(!audioCtx || !sfxOn) return;
+  const osc = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+  g.gain.setValueAtTime(0, audioCtx.currentTime + delay);
+  g.gain.linearRampToValueAtTime(vol, audioCtx.currentTime + delay + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+  osc.connect(g); g.connect(sfxGain);
+  osc.start(audioCtx.currentTime + delay);
+  osc.stop(audioCtx.currentTime + delay + duration + 0.05);
+}
+
+function sfxShoot()    { playTone(880,'sawtooth',0.08,0.3); playTone(660,'sawtooth',0.06,0.15,0.04); }
+function sfxExplosion() {
+  if(!audioCtx || !sfxOn) return;
+  const noise = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  noise.type = 'sawtooth';
+  noise.frequency.setValueAtTime(120, audioCtx.currentTime);
+  noise.frequency.exponentialRampToValueAtTime(20, audioCtx.currentTime + 0.4);
+  g.gain.setValueAtTime(0.5, audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.4);
+  noise.connect(g); g.connect(sfxGain);
+  noise.start(); noise.stop(audioCtx.currentTime + 0.45);
+}
+function sfxPlayerHit() { playTone(200,'sawtooth',0.2,0.4); playTone(100,'square',0.3,0.3,0.1); }
+function sfxLevelUp()   { [523,659,784,1047].forEach((f,i)=>playTone(f,'triangle',0.15,0.25,i*0.12)); }
+function sfxGameOver()  { [400,350,300,250,200].forEach((f,i)=>playTone(f,'sawtooth',0.25,0.3,i*0.15)); }
+
+// ---- Music sequencer ----
+let melIdx = 0, basIdx = 0;
+let melBeat = 0, basBeat = 0;
+let nextMelTime = 0, nextBasTime = 0;
+let musicScheduler = null;
+
+function startBGMusic() {
+  stopBGMusic();
+  if(!audioCtx || !musicOn) return;
+  const m = MELODIES[Math.min(level - 1, MELODIES.length - 1)];
+  currentMelody = m;
+  melIdx = 0; basIdx = 0;
+  nextMelTime = audioCtx.currentTime + 0.05;
+  nextBasTime = audioCtx.currentTime + 0.05;
+
+  musicScheduler = setInterval(() => {
+    if(!musicOn || !audioCtx) return;
+    const m = currentMelody;
+    if(!m) return;
+    const beatSec = (60 / m.tempo) * 0.5; // eighth note base
+
+    // Schedule melody notes ahead
+    while(nextMelTime < audioCtx.currentTime + 0.4) {
+      const [freq, beats] = m.mel[melIdx % m.mel.length];
+      const dur = beats * beatSec;
+      if(freq) playNote(freq, dur * 0.85, m.wave, musicGain, nextMelTime - audioCtx.currentTime);
+      nextMelTime += dur;
+      melIdx++;
+    }
+    // Schedule bass notes ahead
+    while(nextBasTime < audioCtx.currentTime + 0.4) {
+      const [freq, beats] = m.bas[basIdx % m.bas.length];
+      const dur = beats * beatSec;
+      if(freq) playNote(freq * 0.5, dur * 0.7, m.bwave, musicGain, nextBasTime - audioCtx.currentTime);
+      nextBasTime += dur;
+      basIdx++;
+    }
+  }, 50);
+}
+
+function stopBGMusic() {
+  if(musicScheduler) { clearInterval(musicScheduler); musicScheduler = null; }
+  currentMelody = null;
+  melIdx = 0; basIdx = 0;
+}
+
+// ========== GAME ENGINE ==========
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const W = canvas.width, H = canvas.height;
+
+// Game state
+let state = 'menu'; // menu | playing | paused | gameover
+let score = 0;
+let lives = 3;
+let level = 1;
+let hiScore = parseInt(localStorage.getItem('arachnid_hiscore') || '0');
+let animFrame;
+let lastTime = 0;
+
+// Player
+const player = {
+  x: W/2, y: H - 50,
+  w: 40, h: 28,
+  speed: 260,
+  cooldown: 0,
+  cooldownTime: 0.28,
+  invincible: 0,
+};
+
+// Bullets
+let playerBullets = [];
+let alienBullets = [];
+
+// Aliens
+let aliens = [];
+let alienDir = 1;
+let alienSpeed = 45;
+let alienDropY = 10;
+let alienShootTimer = 0;
+let alienShootInterval = 1.8;
+
+// Particles
+let particles = [];
+
+// Shields
+let shields = [];
+
+// Keys
+const keys = {};
+
+function initShields() {
+  shields = [];
+  const shieldY = H - 110;
+  const positions = [100, 240, 360, 500];
+  for(const sx of positions) {
+    const blocks = [];
+    for(let row = 0; row < 3; row++) {
+      for(let col = 0; col < 5; col++) {
+        if(row === 2 && (col === 0 || col === 4)) continue; // arch shape
+        if(row === 2 && col >= 1 && col <= 3) continue; // opening
+        blocks.push({ x: sx + col*10 - 22, y: shieldY + row*10, w:10, h:10, hp: 3 });
+      }
+    }
+    shields.push(blocks);
+  }
+}
+
+function initAliens() {
+  aliens = [];
+  const rows = 4, cols = 10;
+  const startX = 50, startY = 60;
+  for(let r = 0; r < rows; r++) {
+    for(let c = 0; c < cols; c++) {
+      aliens.push({
+        x: startX + c * 52,
+        y: startY + r * 42,
+        w: 32, h: 24,
+        type: r === 0 ? 2 : r < 2 ? 1 : 0,
+        alive: true,
+        animFrame: Math.floor(Math.random()*2),
+        animTimer: Math.random(),
+      });
+    }
+  }
+  alienDir = 1;
+  alienSpeed = 28 + level * 4;
+  alienShootInterval = Math.max(0.5, 1.8 - level * 0.06);
+}
+
+// ========== ALIEN THEMES (one per level) ==========
+// Each theme: { name, colors:[main,alt,eye,pupil], shapes:[type0,type1,type2] }
+// shape types: 'jellyfish','crab','spider','skull','robot','bat','worm','crystal','squid','drone'
+const ALIEN_THEMES = [
+  { name:'Meduse Aliene',   c:['#00ffc8','#008866','#001a12','#ff4466'], s:['jellyfish','crab','spider'] },
+  { name:'Granchi Cosmici', c:['#ff8800','#cc5500','#330000','#ff0044'], s:['crab','skull','bat'] },
+  { name:'Ragni Galattici', c:['#cc44ff','#881acc','#1a0022','#ff00ff'], s:['spider','worm','crystal'] },
+  { name:'Robot Solari',    c:['#ffee00','#cc9900','#1a1400','#ff6600'], s:['robot','drone','crab'] },
+  { name:'Pipistrelli Oscuri', c:['#ff2266','#990033','#1a0008','#ffaa00'], s:['bat','skull','spider'] },
+  { name:'Vermi Abissali',  c:['#44ffaa','#007744','#001a0d','#ff44cc'], s:['worm','jellyfish','squid'] },
+  { name:'Cristalli Mortali',c:['#88ccff','#2255aa','#001122','#ff8844'], s:['crystal','robot','drone'] },
+  { name:'Calamari Nero',   c:['#ff6600','#993300','#1a0800','#00ffcc'], s:['squid','bat','worm'] },
+  { name:'Droidi Esagonali',c:['#00aaff','#004488','#00080f','#ffcc00'], s:['drone','crystal','robot'] },
+  { name:'Teschi Rossi',    c:['#ff3300','#881100','#1a0000','#ffff00'], s:['skull','crab','bat'] },
+  { name:'Fantasmi Verdi',  c:['#aaffaa','#44aa44','#001100','#ff44ff'], s:['jellyfish','spider','worm'] },
+  { name:'Cyborg Dorati',   c:['#ffcc44','#aa7700','#1a1000','#00ffff'], s:['robot','drone','skull'] },
+  { name:'Pipistrelli Rossi',c:['#ff4400','#aa1100','#1a0500','#44ffff'], s:['bat','squid','crystal'] },
+  { name:'Idre Cosmiche',   c:['#ff44aa','#aa0055','#1a0010','#44ff88'], s:['squid','worm','jellyfish'] },
+  { name:'Golem di Plasma', c:['#ff8844','#aa3300','#1a0a00','#aaffff'], s:['crystal','skull','spider'] },
+  { name:'Swarm Cibernetici',c:['#44ffff','#008888','#001a1a','#ff4488'], s:['drone','robot','bat'] },
+  { name:'Demoni Stellari', c:['#cc00ff','#660088','#110022','#ffff00'], s:['spider','skull','squid'] },
+  { name:'Zerg Fosforescenti',c:['#88ff00','#336600','#0a1400','#ff4400'], s:['worm','crab','jellyfish'] },
+  { name:'Signori del Vuoto',c:['#ff0088','#880044','#1a0012','#88ffff'], s:['skull','bat','drone'] },
+  { name:'IMPERATORI OSCURI',c:['#ffffff','#aaaaaa','#000000','#ff0000'], s:['robot','spider','crystal'] },
+];
+
+function getTheme() {
+  return ALIEN_THEMES[Math.min(level - 1, ALIEN_THEMES.length - 1)];
+}
+
+function drawAlienShape(shape, frame, colors) {
+  const [mc, ac, ec, pc] = colors;
+  
+
+  if(shape === 'jellyfish') {
+    // Cranio con mandibola
+    ctx.fillStyle = frame ? mc : ac; 
+    ctx.beginPath(); ctx.ellipse(0,-3,12,11,0,0,Math.PI*2); ctx.fill();
+    // Mandibola
+    ctx.fillStyle = ac;
+    ctx.beginPath(); ctx.moveTo(-8,5); ctx.lineTo(-10,13); ctx.lineTo(-4,10); ctx.lineTo(0,14); ctx.lineTo(4,10); ctx.lineTo(10,13); ctx.lineTo(8,5); ctx.closePath(); ctx.fill();
+    // Occhi vuoti profondi
+    ctx.fillStyle = '#000'; ctx.fillRect(-7,-7,5,6); ctx.fillRect(2,-7,5,6);
+    // Bagliore occhi
+    ctx.fillStyle = pc; ctx.fillRect(-6,-6,3,4); ctx.fillRect(3,-6,3,4);
+    // Naso a teschio
+    ctx.fillStyle = '#000'; ctx.beginPath(); ctx.moveTo(-2,0); ctx.lineTo(2,0); ctx.lineTo(0,3); ctx.closePath(); ctx.fill();
+
+  } else if(shape === 'crab') {
+    // Demone con corna e zanne
+    ctx.fillStyle = frame ? mc : ac; 
+    ctx.beginPath(); ctx.moveTo(0,-13); ctx.lineTo(10,-5); ctx.lineTo(13,6); ctx.lineTo(-13,6); ctx.lineTo(-10,-5); ctx.closePath(); ctx.fill();
+    // Corna
+    ctx.fillStyle = mc;
+    ctx.beginPath(); ctx.moveTo(-8,-13); ctx.lineTo(-4,-7); ctx.lineTo(-11,-6); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(8,-13); ctx.lineTo(4,-7); ctx.lineTo(11,-6); ctx.closePath(); ctx.fill();
+    // Chele seghettate
+    ctx.fillStyle = ac;
+    if(frame){ ctx.fillRect(-20,-2,8,5); ctx.fillRect(12,-2,8,5); ctx.fillRect(-20,3,3,3); ctx.fillRect(17,3,3,3); }
+    else     { ctx.fillRect(-18,-4,7,5); ctx.fillRect(11,-4,7,5); ctx.fillRect(-15,1,3,3); ctx.fillRect(14,1,3,3); }
+    // Occhi arrabbiati
+    ctx.fillStyle = '#000'; ctx.fillRect(-7,-4,5,4); ctx.fillRect(2,-4,5,4);
+    ctx.fillStyle = pc;
+    ctx.fillRect(-6,-3,3,2); ctx.fillRect(3,-3,3,2);
+    // Sopracciglia minacciose
+    ctx.strokeStyle = pc; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(-8,-5); ctx.lineTo(-2,-3); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(8,-5); ctx.lineTo(2,-3); ctx.stroke();
+    // Zanne
+    ctx.fillStyle = '#eee';
+    ctx.beginPath(); ctx.moveTo(-4,6); ctx.lineTo(-2,6); ctx.lineTo(-3,11); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(2,6); ctx.lineTo(4,6); ctx.lineTo(3,11); ctx.closePath(); ctx.fill();
+
+  } else if(shape === 'spider') {
+    // Ragno corazzato con fauci
+    ctx.fillStyle = frame ? mc : ac;  
+    ctx.beginPath(); ctx.moveTo(0,-13); ctx.lineTo(11,-6); ctx.lineTo(11,5); ctx.lineTo(0,10); ctx.lineTo(-11,5); ctx.lineTo(-11,-6); ctx.closePath(); ctx.fill();
+    // Zampe artigliate
+    ctx.strokeStyle = frame ? mc : ac; ctx.lineWidth=2.5; 
+    [[-11,-8],[-15,-2],[-13,7],[11,-8],[15,-2],[13,7]].forEach(([lx,ly])=>{
+      ctx.beginPath(); ctx.moveTo(lx>0?9:-9, ly>0?3:-3); ctx.lineTo(lx,ly);
+      ctx.lineTo(lx+(lx>0?4:-4), ly+3); ctx.stroke();
+    });
+    // Occhi multipli - ragno vero
+    ctx.fillStyle = '#000';
+    ctx.fillRect(-7,-7,4,4); ctx.fillRect(-1,-7,4,4); ctx.fillRect(-4,-2,3,3);
+    ctx.fillStyle = pc;
+    ctx.fillRect(-6,-6,2,2); ctx.fillRect(0,-6,2,2); ctx.fillRect(-3,-1,1,1);
+    // Fauci
+    ctx.fillStyle = ac;
+    ctx.beginPath(); ctx.moveTo(-5,7); ctx.lineTo(-2,7); ctx.lineTo(-3,13); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(2,7); ctx.lineTo(5,7); ctx.lineTo(3,13); ctx.closePath(); ctx.fill();
+
+  } else if(shape === 'skull') {
+    // Teschio esplosivo con cervello esposto
+    ctx.fillStyle = frame ? mc : ac; 
+    ctx.beginPath(); ctx.ellipse(0,-4,12,11,0,0,Math.PI*2); ctx.fill();
+    // Crepe sul cranio
+    ctx.strokeStyle = ac; ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.moveTo(-3,-14); ctx.lineTo(-1,-8); ctx.lineTo(-5,-3); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(4,-13); ctx.lineTo(3,-6); ctx.stroke();
+    // Orbite profonde
+    ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(-4,-6,4,4,0,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(4,-6,4,4,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = pc; ctx.beginPath(); ctx.ellipse(-4,-6,2,2,0,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(4,-6,2,2,0,0,Math.PI*2); ctx.fill();
+    // Naso a osso
+    ctx.fillStyle = '#000'; ctx.beginPath(); ctx.moveTo(-2,-1); ctx.lineTo(2,-1); ctx.lineTo(0,2); ctx.closePath(); ctx.fill();
+    // Denti seghettati
+    ctx.fillStyle = mc;
+    ctx.beginPath(); ctx.moveTo(-9,4); ctx.lineTo(9,4); ctx.lineTo(9,10); ctx.lineTo(-9,10); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#000';
+    for(let i=-3;i<=3;i+=2) ctx.fillRect(i*2-1,4,2,5);
+
+  } else if(shape === 'robot') {
+    // Mech da guerra corazzato
+    ctx.fillStyle = frame ? mc : ac; 
+    // Corpo con bordi aggressivi
+    ctx.beginPath(); ctx.moveTo(-12,-12); ctx.lineTo(12,-12); ctx.lineTo(14,-6); ctx.lineTo(14,8); ctx.lineTo(12,10); ctx.lineTo(-12,10); ctx.lineTo(-14,8); ctx.lineTo(-14,-6); ctx.closePath(); ctx.fill();
+    // Spalle a punta
+    ctx.fillStyle = ac;
+    ctx.beginPath(); ctx.moveTo(-14,-6); ctx.lineTo(-20,-10); ctx.lineTo(-14,2); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(14,-6); ctx.lineTo(20,-10); ctx.lineTo(14,2); ctx.closePath(); ctx.fill();
+    // Canne laser
+    if(frame){ ctx.fillStyle=mc; ctx.fillRect(-20,-8,4,3); ctx.fillRect(16,-8,4,3); }
+    // Visiera minacciosa
+    ctx.fillStyle = '#000'; ctx.fillRect(-9,-9,18,7);
+    ctx.fillStyle = pc;
+    // Occhi a striscia rossa
+    ctx.fillRect(-8,-8,16,5);
+    // Griglia bocca
+    ctx.fillStyle = ac;
+    ctx.fillRect(-8,1,16,5);
+    ctx.fillStyle = '#000';
+    for(let i=0;i<4;i++) ctx.fillRect(-7+i*4,2,2,3);
+
+  } else if(shape === 'bat') {
+    // Gargoyle con artigli
+    ctx.fillStyle = frame ? mc : ac; 
+    // Ali membranose con ossa visibili
+    ctx.beginPath();
+    if(frame){
+      ctx.moveTo(0,-8); ctx.lineTo(-6,-3); ctx.lineTo(-16,-10); ctx.lineTo(-18,2); ctx.lineTo(-10,5);
+      ctx.lineTo(0,2); ctx.lineTo(10,5); ctx.lineTo(18,2); ctx.lineTo(16,-10); ctx.lineTo(6,-3); ctx.closePath();
+    } else {
+      ctx.moveTo(0,-5); ctx.lineTo(-5,0); ctx.lineTo(-14,6); ctx.lineTo(-18,-4); ctx.lineTo(-8,-8);
+      ctx.lineTo(0,-4); ctx.lineTo(8,-8); ctx.lineTo(18,-4); ctx.lineTo(14,6); ctx.lineTo(5,0); ctx.closePath();
+    }
+    ctx.fill();
+    // Ossa nelle ali
+    ctx.strokeStyle = ac; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(0,-4); ctx.lineTo(frame?-14:-12, frame?-6:4); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0,-4); ctx.lineTo(frame?14:-12?12:12, frame?-6:4); ctx.stroke();
+    // Testa con zanne
+    ctx.fillStyle = mc;
+    ctx.beginPath(); ctx.ellipse(0,-2,6,6,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#000'; ctx.fillRect(-4,-5,3,4); ctx.fillRect(1,-5,3,4);
+    ctx.fillStyle = pc; ctx.fillRect(-3,-4,1,2); ctx.fillRect(2,-4,1,2);
+    ctx.fillStyle = '#eee';
+    ctx.beginPath(); ctx.moveTo(-3,2); ctx.lineTo(-1,2); ctx.lineTo(-2,6); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(1,2); ctx.lineTo(3,2); ctx.lineTo(2,6); ctx.closePath(); ctx.fill();
+
+  } else if(shape === 'worm') {
+    // Larva mutante con bocca enorme
+    ctx.fillStyle = frame ? mc : ac; 
+    // Segmenti corpo
+    ctx.beginPath(); ctx.ellipse(0,2,14,9,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = ac;
+    ctx.beginPath(); ctx.ellipse(-9,4,5,6,0.3,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(9,4,5,6,-0.3,0,Math.PI*2); ctx.fill();
+    // Mandibole spalancate
+    ctx.fillStyle = mc;
+    ctx.beginPath(); ctx.moveTo(-10,-5); ctx.lineTo(10,-5); ctx.lineTo(12,3); ctx.lineTo(-12,3); ctx.closePath(); ctx.fill();
+    // Denti
+    ctx.fillStyle = '#eee';
+    for(let i=-4;i<=4;i+=2){ ctx.beginPath(); ctx.moveTo(i*2-1,-5); ctx.lineTo(i*2,-5); ctx.lineTo(i*2-0.5,-1); ctx.closePath(); ctx.fill(); }
+    // Lingua biforcuta
+    ctx.fillStyle = '#ff0044'; 
+    if(frame){ ctx.beginPath(); ctx.moveTo(-2,3); ctx.lineTo(2,3); ctx.lineTo(4,9); ctx.lineTo(2,7); ctx.lineTo(0,10); ctx.lineTo(-2,7); ctx.lineTo(-4,9); ctx.closePath(); ctx.fill(); }
+    // Occhi da insetto
+    ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(-6,-7,3,4,0,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(6,-7,3,4,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = pc; ctx.beginPath(); ctx.ellipse(-6,-7,1.5,2,0,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(6,-7,1.5,2,0,0,Math.PI*2); ctx.fill();
+
+  } else if(shape === 'crystal') {
+    // Entità di energia con spine
+    ctx.fillStyle = frame ? mc : ac;  
+    // Nucleo centrale
+    ctx.beginPath(); ctx.moveTo(0,-14); ctx.lineTo(8,-2); ctx.lineTo(5,10); ctx.lineTo(-5,10); ctx.lineTo(-8,-2); ctx.closePath(); ctx.fill();
+    // Spine laterali
+    ctx.fillStyle = mc;
+    [[-11,-8],[-13,2],[11,-8],[13,2]].forEach(([sx,sy])=>{
+      ctx.beginPath(); ctx.moveTo(sx>0?6:-6,sy); ctx.lineTo(sx,sy-4); ctx.lineTo(sx+(sx>0?3:-3),sy+3); ctx.closePath(); ctx.fill();
+    });
+    // Crepa centrale con bagliore
+    ctx.strokeStyle = pc; ctx.lineWidth=2;  
+    ctx.beginPath(); ctx.moveTo(0,-12); ctx.lineTo(2,-3); ctx.lineTo(-1,8); ctx.stroke();
+    // Occhi a cristallo
+    ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(-4,-4,3,4,-0.3,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(4,-4,3,4,0.3,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = pc; 
+    ctx.beginPath(); ctx.ellipse(-4,-4,1.5,2,-0.3,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(4,-4,1.5,2,0.3,0,Math.PI*2); ctx.fill();
+
+  } else if(shape === 'squid') {
+    // Kraken con tentacoli armati
+    ctx.fillStyle = frame ? mc : ac; 
+    // Testa aguzzo
+    ctx.beginPath(); ctx.moveTo(0,-14); ctx.lineTo(11,-2); ctx.lineTo(10,6); ctx.lineTo(-10,6); ctx.lineTo(-11,-2); ctx.closePath(); ctx.fill();
+    // Tentacoli con ventose
+    ctx.fillStyle = ac;
+    const tPos = frame ? [[-9,6],[-5,6],[-1,6],[3,6],[7,6]] : [[-9,6],[-5,6],[-1,6],[3,6],[7,6]];
+    tPos.forEach(([tx],i)=>{
+      const len = frame ? (i%2===0?14:10) : (i%2===0?10:14);
+      ctx.fillRect(tx-1.5, 6, 3, len);
+      ctx.beginPath(); ctx.arc(tx, 6+len/2, 2.5, 0, Math.PI*2); ctx.fill();
+    });
+    // Occhi enormi e cattivi
+    ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(-5,-4,4,5,0,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(5,-4,4,5,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = pc; ctx.beginPath(); ctx.ellipse(-5,-5,2,2.5,0,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(5,-5,2,2.5,0,0,Math.PI*2); ctx.fill();
+    // Becco
+    ctx.fillStyle = ac;
+    ctx.beginPath(); ctx.moveTo(-4,3); ctx.lineTo(4,3); ctx.lineTo(0,8); ctx.closePath(); ctx.fill();
+
+  } else if(shape === 'drone') {
+    // Drone da guerra con cannoni
+    ctx.fillStyle = frame ? mc : ac; 
+    // Fusoliera esagonale
+    ctx.beginPath();
+    for(let i=0;i<6;i++){ const a=i/6*Math.PI*2; i===0?ctx.moveTo(Math.cos(a)*11,Math.sin(a)*11):ctx.lineTo(Math.cos(a)*11,Math.sin(a)*11); }
+    ctx.closePath(); ctx.fill();
+    // Anello esterno seghettato
+    ctx.strokeStyle = mc; ctx.lineWidth=3; 
+    ctx.beginPath(); ctx.arc(0,0,15,0,Math.PI*2); ctx.stroke();
+    // Cannoni
+    ctx.fillStyle = ac;
+    if(frame){
+      ctx.fillRect(-19,-3,8,6); ctx.fillRect(11,-3,8,6);
+      ctx.fillStyle = pc; ctx.fillRect(-20,-2,4,4); ctx.fillRect(16,-2,4,4);
+    } else {
+      ctx.fillRect(-17,-4,7,5); ctx.fillRect(10,-4,7,5);
+    }
+    // Sensori occhio centrale
+    ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(0,0,5,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = pc;  
+    ctx.beginPath(); ctx.arc(0,0,3,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(0,0,1.5,0,Math.PI*2); ctx.fill();
+  }
+}
+
+function drawAlien(x, y, type, frame) {
+  const theme = getTheme();
+  const shape = theme.s[type];
+  const aliveCount = aliens.filter(a => a.alive).length;
+  const last1 = aliveCount === 1;
+  const panicMode = aliveCount <= 10;
+  const last3 = aliveCount <= 3;
+  ctx.save();
+  ctx.translate(x, y);
+  if(panicMode && Math.floor(Date.now() / (last1 ? 40 : last3 ? 80 : 150)) % 2 === 0) {
+    const panicColors = ['#ff2200', '#cc0000', '#000', '#ffff00'];
+    drawAlienShape(shape, frame, panicColors);
+  } else {
+    drawAlienShape(shape, frame, theme.c);
+  }
+  ctx.restore();
+}
+
+function drawPlayer() {
+  if(player.invincible > 0 && Math.floor(player.invincible * 10) % 2 === 0) return;
+  ctx.save();
+  ctx.translate(player.x, player.y);
+  
+  
+
+  // Body
+  ctx.fillStyle = '#00ffc8';
+  // Hull
+  ctx.beginPath();
+  ctx.moveTo(0, -14);
+  ctx.lineTo(8, -4);
+  ctx.lineTo(16, 0);
+  ctx.lineTo(16, 8);
+  ctx.lineTo(-16, 8);
+  ctx.lineTo(-16, 0);
+  ctx.lineTo(-8, -4);
+  ctx.closePath();
+  ctx.fill();
+
+  // Cockpit
+  ctx.fillStyle = '#001a12';
+  ctx.beginPath();
+  ctx.ellipse(0, -2, 6, 7, 0, Math.PI, Math.PI*2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(0,255,200,0.4)';
+  ctx.beginPath();
+  ctx.ellipse(0, -2, 4, 5, 0, Math.PI, Math.PI*2);
+  ctx.fill();
+
+  // Wing details
+  ctx.fillStyle = 'rgba(0,255,200,0.4)';
+  ctx.fillRect(-14, 2, 5, 4);
+  ctx.fillRect(9, 2, 5, 4);
+
+  // Engine glow
+  ctx.fillStyle = `hsl(${160+Math.sin(Date.now()*0.01)*30}, 100%, 60%)`;
+  
+  
+  ctx.fillRect(-8, 8, 5, 4);
+  ctx.fillRect(3, 8, 5, 4);
+
+  ctx.restore();
+}
+
+function drawBullet(b, isPlayer) {
+  ctx.save();
+  
+  
+  ctx.fillStyle = isPlayer ? '#00ffc8' : '#ff4466';
+  ctx.fillRect(b.x - 2, b.y - 8, 4, 16);
+  ctx.restore();
+}
+
+function drawShields() {
+  shields.forEach(shieldBlocks => {
+    shieldBlocks.forEach(b => {
+      if(b.hp <= 0) return;
+      const alpha = b.hp / 3;
+      ctx.fillStyle = `rgba(0,255,150,${alpha})`;
+      
+      
+      ctx.fillRect(b.x, b.y, b.w, b.h);
+    });
+  });
+}
+
+function drawParticles() {
+  particles.forEach(p => {
+    ctx.save();
+    ctx.globalAlpha = p.life;
+    ctx.fillStyle = p.color;
+    
+    
+    ctx.fillRect(p.x - p.size/2, p.y - p.size/2, p.size, p.size);
+    ctx.restore();
+  });
+}
+
+function spawnExplosion(x, y, color = '#ff8800') {
+  for(let i = 0; i < 18; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = Math.random() * 120 + 40;
+    particles.push({
+      x, y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      size: Math.random() * 5 + 2,
+      life: 1,
+      color,
+    });
+  }
+}
+
+// ========== UPDATE ==========
+
+function update(dt) {
+  // Player movement
+  const moving = keys['ArrowLeft'] || keys['ArrowRight'] || keys['a'] || keys['d'];
+  if(keys['ArrowLeft'] || keys['a']) player.x -= player.speed * dt;
+  if(keys['ArrowRight'] || keys['d']) player.x += player.speed * dt;
+  player.x = Math.max(player.w/2, Math.min(W - player.w/2, player.x));
+
+  // Player shoot
+  player.cooldown -= dt;
+  if((keys[' '] || keys['z']) && player.cooldown <= 0) {
+    playerBullets.push({ x: player.x, y: player.y - 14, vy: -520 });
+    player.cooldown = player.cooldownTime;
+    sfxShoot();
+  }
+
+  // Player bullets
+  playerBullets = playerBullets.filter(b => {
+    b.y += b.vy * dt;
+    if(b.y < 0) return false;
+
+    // Hit alien
+    for(const a of aliens) {
+      if(!a.alive) continue;
+      if(Math.abs(b.x - a.x) < a.w/2+2 && Math.abs(b.y - a.y) < a.h/2+2) {
+        a.alive = false;
+        const colors = ['#00ffc8','#ff8800','#cc44ff'];
+        spawnExplosion(a.x, a.y, colors[a.type]);
+        sfxExplosion();
+        score += (a.type + 1) * 10 * level;
+        updateScoreDisplay();
+        checkHiScore();
+        return false;
+      }
+    }
+    // Hit shield
+    for(const sh of shields) {
+      for(const bl of sh) {
+        if(bl.hp <= 0) continue;
+        if(b.x >= bl.x && b.x <= bl.x+bl.w && b.y >= bl.y && b.y <= bl.y+bl.h) {
+          bl.hp--;
+          return false;
+        }
+      }
+    }
+    return true;
+  });
+
+  // Alien update
+  const aliveAliens = aliens.filter(a => a.alive);
+
+  // PANIC MODE: ultimi 10 alieni = più veloci e più aggressivi
+  const panicMode = aliveAliens.length <= 10 && aliveAliens.length > 0;
+  const last3 = aliveAliens.length <= 3 && aliveAliens.length > 0;
+  const last1 = aliveAliens.length === 1;
+  const speedMult = last1
+    ? 4.5
+    : last3
+    ? (2.5 + (3 - aliveAliens.length) * 0.5)
+    : panicMode ? (1 + (10 - aliveAliens.length) * 0.12) : 1;
+  const currentSpeed = alienSpeed * speedMult;
+  const currentDrop = last1 ? alienDropY * 5 : last3 ? alienDropY * 3 : panicMode ? alienDropY * 1.6 : alienDropY;
+
+  // Calculate bounds BEFORE moving to avoid double-drop
+  let minX = W, maxX = 0;
+  aliveAliens.forEach(a => {
+    minX = Math.min(minX, a.x - a.w/2);
+    maxX = Math.max(maxX, a.x + a.w/2);
+  });
+
+  // Reverse direction and drop only once per wall hit
+  let shouldDrop = false;
+  if((alienDir > 0 && maxX >= W - 22) || (alienDir < 0 && minX <= 22)) {
+    alienDir *= -1;
+    shouldDrop = true;
+  }
+
+  // Move all aliens horizontally
+  aliveAliens.forEach(a => {
+    a.x += alienDir * currentSpeed * dt;
+    a.animTimer += dt;
+    // Panic mode: animazione più rapida
+    const animSpeed = last1 ? 0.05 : last3 ? 0.1 : panicMode ? 0.25 : 0.5;
+    if(a.animTimer > animSpeed) { a.animFrame = 1 - a.animFrame; a.animTimer = 0; }
+  });
+
+  // Drop once per direction change
+  if(shouldDrop) aliveAliens.forEach(a => a.y += currentDrop);
+
+  // Alieni che toccano le barriere le distruggono
+  aliveAliens.forEach(a => {
+    shields.forEach(shieldBlocks => {
+      shieldBlocks.forEach(bl => {
+        if(bl.hp <= 0) return;
+        if(a.x + a.w/2 > bl.x && a.x - a.w/2 < bl.x + bl.w &&
+           a.y + a.h/2 > bl.y && a.y - a.h/2 < bl.y + bl.h) {
+          bl.hp = 0; // blocco distrutto istantaneamente
+        }
+      });
+    });
+  });
+
+  // Alieno tocca la navicella = esplosione e vita persa
+  if(player.invincible <= 0) {
+    for(const a of aliveAliens) {
+      if(Math.abs(a.x - player.x) < a.w/2 + player.w/2 - 4 &&
+         Math.abs(a.y - player.y) < a.h/2 + player.h/2 - 4) {
+        a.alive = false;
+        spawnExplosion(a.x, a.y, '#ff4466');
+        loseLife();
+        break;
+      }
+    }
+  }
+
+  // Alien shoot
+  alienShootTimer -= dt;
+  if(alienShootTimer <= 0 && aliveAliens.length > 0) {
+    alienShootTimer = alienShootInterval * (0.5 + Math.random());
+    const shooter = aliveAliens[Math.floor(Math.random() * aliveAliens.length)];
+    alienBullets.push({ x: shooter.x, y: shooter.y + 12, vy: 180 + level * 20 });
+  }
+
+  // Alien bullets
+  alienBullets = alienBullets.filter(b => {
+    b.y += b.vy * dt;
+    if(b.y > H) return false;
+
+    // Hit player
+    if(player.invincible <= 0) {
+      if(Math.abs(b.x - player.x) < 16 && Math.abs(b.y - player.y) < 14) {
+        loseLife();
+        return false;
+      }
+    }
+    // Hit shield
+    for(const sh of shields) {
+      for(const bl of sh) {
+        if(bl.hp <= 0) continue;
+        if(b.x >= bl.x && b.x <= bl.x+bl.w && b.y >= bl.y && b.y <= bl.y+bl.h) {
+          bl.hp--;
+          return false;
+        }
+      }
+    }
+    return true;
+  });
+
+  // Particles
+  particles = particles.filter(p => {
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.vy += 60 * dt;
+    p.life -= dt * 2;
+    return p.life > 0;
+  });
+
+  // Player invincible timer
+  if(player.invincible > 0) player.invincible -= dt;
+
+  // Aliens reached bottom - lose a life
+  for(const a of aliveAliens) {
+    if(a.y > H - 50) {
+      loseLife(true); // true = triggered by alien reaching bottom
+      return;
+    }
+  }
+
+  // Level clear
+  if(aliveAliens.length === 0) {
+    nextLevel();
+  }
+}
+
+function loseLife(fromBottom = false) {
+  if(player.invincible > 0 && !fromBottom) return; // proiettile: blocca se invincibile. Fondo: sempre perdi vita
+  if(state !== 'playing') return; // non fare nulla se già game over
+  lives--;
+  sfxPlayerHit();
+  spawnExplosion(player.x, player.y, '#00ffc8');
+  spawnExplosion(player.x + 10, player.y - 5, '#ff4466');
+  spawnExplosion(player.x - 10, player.y + 5, '#ffaa00');
+  updateLivesDisplay();
+  if(lives <= 0) {
+    gameOver();
+    return;
+  }
+  // Vita persa ma si continua
+  player.invincible = 3.0;
+  player.x = W / 2;
+  alienBullets = [];
+  if(fromBottom) {
+    // Alieni ricominciamo dall'alto
+    initAliens();
+    initShields();
+  }
+}
+
+// ========== RENDER ==========
+function render() {
+  ctx.clearRect(0, 0, W, H);
+
+  // Scanline overlay
+  ctx.fillStyle = 'rgba(0,20,10,0.15)';
+  for(let y = 0; y < H; y += 4) ctx.fillRect(0, y, W, 2);
+
+  drawShields();
+  aliens.forEach(a => { if(a.alive) drawAlien(a.x, a.y, a.type, a.animFrame); });
+  playerBullets.forEach(b => drawBullet(b, true));
+  alienBullets.forEach(b => drawBullet(b, false));
+  drawParticles();
+  drawPlayer();
+
+  // Ground line
+  ctx.strokeStyle = 'rgba(0,255,200,0.3)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(0, H - 30); ctx.lineTo(W, H - 30);
+  ctx.stroke();
+}
+
+// ========== GAME FLOW ==========
+function startGame() {
+  score = 0; lives = 3; level = 1;
+  playerBullets = []; alienBullets = []; particles = [];
+  player.x = W/2; player.cooldown = 0; player.invincible = 0;
+  initAliens();
+  initShields();
+  updateScoreDisplay();
+  updateLivesDisplay();
+  updateHiScoreDisplay();
+  document.getElementById('overlay').style.display = 'none';
+  state = 'playing';
+  initAudio();
+  startBGMusic();
+  lastTime = performance.now();
+  loop(lastTime);
+  setTimeout(() => showBanner(`LIVELLO 1`), 300);
+}
+
+function nextLevel() {
+  level++;
+  sfxLevelUp();
+  playerBullets = []; alienBullets = [];
+  player.x = W/2; player.invincible = 0;
+
+  if(level > 20) {
+    champion();
+    return;
+  }
+
+  initAliens();
+  initShields();
+  const theme = getTheme();
+  showBanner(`LIVELLO ${level}`);
+  startBGMusic(); // nuova melodia per il nuovo livello
+}
+
+function champion() {
+  if(state === 'gameover') return;
+  state = 'gameover';
+  stopBGMusic();
+  checkHiScore();
+  // Victory fanfare
+  [523,659,784,1047,1319,1568].forEach((f,i) => playTone(f, 'triangle', 0.3, 0.25, i*0.1));
+  setTimeout(() => [784,1047,1319,1568,2093].forEach((f,i) => playTone(f, 'square', 0.2, 0.2, i*0.08)), 800);
+
+  const ov = document.getElementById('overlay');
+  ov.className = '';
+  ov.style.background = 'rgba(0,0,10,0.95)';
+  ov.innerHTML = `
+    <div style="font-size:60px;margin-bottom:8px;">🏆</div>
+    <h2 style="font-size:28px;letter-spacing:3px;color:#ffcc00;text-shadow:0 0 30px #ffcc00,0 0 60px #ffcc00;animation:pulse 1.5s ease-in-out infinite;">CAMPIONE DELL'UNIVERSO!</h2>
+    <p style="color:rgba(255,204,0,0.7);font-size:13px;line-height:2;margin-top:8px;">
+      HAI SCONFITTO TUTTE E 20 LE ORDE ALIENE<br>
+      LA GALASSIA È SALVA GRAZIE A TE<br><br>
+      <span style="color:#00ffc8;font-size:16px;font-family:'Orbitron',sans-serif;">SCORE FINALE: ${score.toString().padStart(6,'0')}</span><br>
+      <span style="color:rgba(0,255,200,0.5);font-size:12px;">RECORD: ${hiScore.toString().padStart(6,'0')}</span>
+    </p>
+    <button id="start-btn" onclick="startGame()" style="margin-top:12px;border-color:#ffcc00;color:#ffcc00;box-shadow:0 0 20px rgba(255,204,0,0.4);">▶ GIOCA ANCORA</button>
+  `;
+  ov.style.display = 'flex';
+}
+
+
+function showBanner(text) {
+  const b = document.getElementById('level-banner');
+  b.textContent = text;
+  b.style.opacity = '1';
+  setTimeout(() => b.style.opacity = '0', 1500);
+}
+
+function gameOver() {
+  if(state === 'gameover') return;
+  state = 'gameover';
+  sfxGameOver();
+  stopBGMusic();
+  checkHiScore();
+  const ov = document.getElementById('overlay');
+  ov.className = 'game-over';
+  ov.innerHTML = `
+    <h2>GAME OVER</h2>
+    <p>SCORE FINALE: ${score.toString().padStart(6,'0')}<br>MIGLIOR PUNTEGGIO: ${hiScore.toString().padStart(6,'0')}</p>
+    <button id="start-btn" onclick="startGame()">▶ RIPROVA</button>
+  `;
+  ov.style.display = 'flex';
+}
+
+function loop(ts) {
+  if(state !== 'playing') return;
+  const dt = Math.min((ts - lastTime) / 1000, 0.05);
+  lastTime = ts;
+  update(dt);
+  render();
+  animFrame = requestAnimationFrame(loop);
+}
+
+function updateScoreDisplay() {
+  document.getElementById('score-display').textContent = score.toString().padStart(6,'0');
+}
+
+function updateHiScoreDisplay() {
+  document.getElementById('hiscore-display').textContent = hiScore.toString().padStart(6,'0');
+}
+
+function checkHiScore() {
+  if(score > hiScore) {
+    hiScore = score;
+    localStorage.setItem('arachnid_hiscore', hiScore);
+    updateHiScoreDisplay();
+  }
+}
+
+function updateLivesDisplay() {
+  const d = document.getElementById('lives-display');
+  d.innerHTML = '';
+  for(let i=0; i<Math.max(0,lives); i++) {
+    const s = document.createElement('span');
+    s.className = 'life-icon';
+    s.textContent = '♦';
+    d.appendChild(s);
+  }
+}
+
+// ========== INPUT ==========
+document.addEventListener('keydown', e => {
+  keys[e.key] = true;
+  if(e.key === ' ') e.preventDefault();
+  if(e.key === 'm' || e.key === 'M') {
+    musicOn = !musicOn;
+    if(!musicOn) stopBGMusic(); else startBGMusic();
+    const el = document.getElementById('music-state');
+    if(el) { el.textContent = musicOn ? 'ON' : 'OFF'; el.style.color = musicOn ? '#00ffc8' : '#ff4466'; }
+  }
+  if(e.key === 's' || e.key === 'S') {
+    sfxOn = !sfxOn;
+    const el = document.getElementById('sfx-state');
+    if(el) { el.textContent = sfxOn ? 'ON' : 'OFF'; el.style.color = sfxOn ? '#00ffc8' : '#ff4466'; }
+  }
+});
+document.addEventListener('keyup', e => { keys[e.key] = false; });
+
+// Mobile controls
+function setupMobile() {
+  const btnLeft = document.getElementById('btn-left');
+  const btnRight = document.getElementById('btn-right');
+  const btnFire = document.getElementById('btn-fire');
+
+  function press(key, el) {
+    el.addEventListener('touchstart', e => { e.preventDefault(); keys[key] = true; }, {passive:false});
+    el.addEventListener('touchend', e => { e.preventDefault(); keys[key] = false; }, {passive:false});
+    el.addEventListener('mousedown', () => keys[key] = true);
+    el.addEventListener('mouseup', () => keys[key] = false);
+  }
+  press('ArrowLeft', btnLeft);
+  press('ArrowRight', btnRight);
+  press(' ', btnFire);
+}
+setupMobile();
+
+document.getElementById('start-btn').addEventListener('click', startGame);
+
+// Draw idle screen
+render();
+updateHiScoreDisplay();
+</script>
+</body>
+</html>
