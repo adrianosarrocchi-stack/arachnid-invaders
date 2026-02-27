@@ -2,7 +2,9 @@
 <html lang="it">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>ARACHNID INVADERS</title>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap');
@@ -10,15 +12,16 @@
   * { margin: 0; padding: 0; box-sizing: border-box; }
 
   body {
-    background: #000;
+    background: radial-gradient(ellipse at center, #0a0a1a 0%, #000 100%);
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-start;
     min-height: 100vh;
+    width: 100vw;
     font-family: 'Share Tech Mono', monospace;
-    overflow: hidden;
-    background: radial-gradient(ellipse at center, #0a0a1a 0%, #000 100%);
+    overflow-x: hidden;
+    overflow-y: auto;
   }
 
   /* Starfield */
@@ -41,95 +44,102 @@
     50% { opacity: 1; }
   }
 
+  /* Il canvas si adatta: max 600px su desktop, 100vw su mobile */
   #game-container {
     position: relative;
     z-index: 1;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 8px;
+    gap: clamp(4px, 1vw, 10px);
+    width: 100%;
+    max-width: 600px;
+    padding-top: clamp(4px, 1vh, 12px);
   }
 
   #header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    width: 600px;
-    padding: 8px 16px;
+    width: 100%;
+    padding: clamp(4px, 1vw, 10px) clamp(6px, 2vw, 16px);
     background: rgba(0,255,200,0.05);
     border: 1px solid rgba(0,255,200,0.2);
     border-radius: 4px;
+    gap: clamp(4px, 1vw, 10px);
   }
 
   .title-logo {
     font-family: 'Orbitron', sans-serif;
-    font-size: 16px;
+    font-size: clamp(9px, 2.5vw, 16px);
     font-weight: 900;
-    letter-spacing: 2px;
+    letter-spacing: clamp(1px, 0.3vw, 2px);
     color: #00ffc8;
-    text-shadow: 0 0 20px #00ffc8, 0 0 40px #00ffc8;
+    white-space: nowrap;
   }
 
-  .score-section {
-    text-align: right;
-  }
+  .score-section { text-align: right; }
 
   .score-label {
-    font-size: 10px;
+    font-size: clamp(7px, 1.5vw, 10px);
     color: rgba(0,255,200,0.5);
-    letter-spacing: 2px;
+    letter-spacing: 1px;
     text-transform: uppercase;
+    white-space: nowrap;
   }
 
   .score-value {
     font-family: 'Orbitron', sans-serif;
-    font-size: 20px;
+    font-size: clamp(13px, 3.5vw, 20px);
     color: #00ffc8;
-    text-shadow: 0 0 10px #00ffc8;
+    white-space: nowrap;
   }
 
   .lives-section {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: clamp(3px, 1vw, 6px);
+    flex-shrink: 0;
   }
 
   .life-icon {
     color: #ff4466;
-    font-size: 18px;
-    filter: drop-shadow(0 0 6px #ff4466);
+    font-size: clamp(12px, 3vw, 18px);
     transition: transform 0.3s;
   }
 
   canvas {
     display: block;
+    width: 100% !important;
+    height: auto !important;
     border: 1px solid rgba(0,255,200,0.3);
     border-radius: 4px;
-    box-shadow: 0 0 40px rgba(0,255,200,0.1), inset 0 0 40px rgba(0,0,20,0.8);
     cursor: none;
   }
 
   #footer {
     display: flex;
-    gap: 24px;
-    font-size: 11px;
+    gap: clamp(8px, 2vw, 24px);
+    font-size: clamp(9px, 1.5vw, 11px);
     color: rgba(0,255,200,0.4);
     letter-spacing: 1px;
+    flex-wrap: wrap;
+    justify-content: center;
   }
 
   .key-hint {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 4px;
   }
 
   .key {
     background: rgba(0,255,200,0.1);
     border: 1px solid rgba(0,255,200,0.3);
     border-radius: 3px;
-    padding: 2px 6px;
+    padding: 2px 5px;
     font-family: 'Orbitron', sans-serif;
-    font-size: 10px;
+    font-size: clamp(8px, 1.5vw, 10px);
     color: #00ffc8;
   }
 
@@ -144,23 +154,21 @@
     background: rgba(0,0,10,0.9);
     border-radius: 4px;
     z-index: 10;
-    gap: 16px;
+    gap: clamp(8px, 2vw, 16px);
+    padding: 16px;
   }
 
   #overlay h2 {
     font-family: 'Orbitron', sans-serif;
-    font-size: 36px;
+    font-size: clamp(18px, 5vw, 36px);
     font-weight: 900;
     color: #00ffc8;
-    text-shadow: 0 0 30px #00ffc8, 0 0 60px #00ffc8;
-    letter-spacing: 6px;
+    letter-spacing: clamp(2px, 1vw, 6px);
     animation: pulse 2s ease-in-out infinite;
+    text-align: center;
   }
 
-  #overlay.game-over h2 {
-    color: #ff4466;
-    text-shadow: 0 0 30px #ff4466, 0 0 60px #ff4466;
-  }
+  #overlay.game-over h2 { color: #ff4466; }
 
   @keyframes pulse {
     0%, 100% { opacity: 1; transform: scale(1); }
@@ -169,66 +177,65 @@
 
   #overlay p {
     color: rgba(0,255,200,0.6);
-    font-size: 13px;
-    letter-spacing: 2px;
+    font-size: clamp(10px, 2.5vw, 13px);
+    letter-spacing: 1px;
     text-align: center;
     line-height: 1.8;
   }
 
   #start-btn {
-    margin-top: 8px;
+    margin-top: 4px;
     background: transparent;
     border: 2px solid #00ffc8;
     color: #00ffc8;
     font-family: 'Orbitron', sans-serif;
-    font-size: 14px;
-    letter-spacing: 3px;
-    padding: 12px 32px;
+    font-size: clamp(11px, 2.5vw, 14px);
+    letter-spacing: 2px;
+    padding: clamp(8px, 2vw, 12px) clamp(16px, 4vw, 32px);
     cursor: pointer;
     text-transform: uppercase;
     border-radius: 3px;
     transition: all 0.2s;
-    box-shadow: 0 0 20px rgba(0,255,200,0.3);
   }
 
-  #start-btn:hover {
+  #start-btn:hover, #start-btn:active {
     background: rgba(0,255,200,0.15);
-    box-shadow: 0 0 40px rgba(0,255,200,0.6);
     transform: scale(1.05);
   }
 
   #level-banner {
     position: absolute;
-    top: 50%;
-    left: 50%;
+    top: 50%; left: 50%;
     transform: translate(-50%, -50%);
     font-family: 'Orbitron', sans-serif;
-    font-size: 32px;
+    font-size: clamp(18px, 5vw, 32px);
     font-weight: 900;
     color: #ffcc00;
-    text-shadow: 0 0 30px #ffcc00;
-    letter-spacing: 4px;
+    letter-spacing: clamp(2px, 1vw, 4px);
     z-index: 20;
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.3s;
+    white-space: nowrap;
   }
 
-  /* Mobile controls */
+  /* Controlli touch — nascosti su desktop */
   #mobile-controls {
     display: none;
-    gap: 16px;
-    margin-top: 8px;
+    gap: clamp(10px, 3vw, 20px);
+    padding: clamp(6px, 2vw, 12px) 0 clamp(8px, 2vw, 16px) 0;
+    width: 100%;
+    justify-content: center;
   }
 
   .ctrl-btn {
-    width: 60px;
-    height: 60px;
+    width: clamp(65px, 18vw, 90px);
+    height: clamp(55px, 15vw, 75px);
     background: rgba(0,255,200,0.1);
     border: 2px solid rgba(0,255,200,0.4);
-    border-radius: 8px;
+    border-radius: 10px;
     color: #00ffc8;
-    font-size: 24px;
+    font-size: clamp(22px, 6vw, 32px);
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -241,19 +248,17 @@
   .ctrl-btn:active { background: rgba(0,255,200,0.3); }
 
   .fire-btn {
-    width: 80px;
-    height: 60px;
+    width: clamp(80px, 22vw, 110px);
     background: rgba(255,68,102,0.1);
     border-color: rgba(255,68,102,0.5);
     color: #ff4466;
-    font-size: 14px;
+    font-size: clamp(11px, 2.5vw, 14px);
     font-family: 'Orbitron', sans-serif;
     letter-spacing: 1px;
   }
 
-  @media (max-width: 650px) {
-    canvas { width: 360px; height: 480px; }
-    #header { width: 360px; }
+  /* Su schermi piccoli mostra i controlli touch e nascondi footer */
+  @media (max-width: 700px) {
     #footer { display: none; }
     #mobile-controls { display: flex; }
   }
